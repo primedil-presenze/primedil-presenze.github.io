@@ -114,8 +114,30 @@
   function apriApp() {
     $('install').hidden = true;
     $('app').hidden = false;
-    $('frame').src = q ? APP + '?' + q : APP;
+    caricaFrame();
   }
+
+  // Carica sempre la versione più nuova dell'app (il parametro t evita copie vecchie)
+  function caricaFrame() {
+    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + 't=' + Date.now();
+  }
+
+  // Se l'app resta "dietro" e la riapri dopo più di 2 minuti (o il giorno dopo),
+  // si ricarica da sola: versione nuova e dati di oggi, senza doverla chiudere.
+  var nascostaDa = 0, giornoCaricato = new Date().toDateString();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { nascostaDa = Date.now(); return; }
+    if ($('app').hidden) return;
+    var cambiatoGiorno = new Date().toDateString() !== giornoCaricato;
+    if (cambiatoGiorno || (nascostaDa && Date.now() - nascostaDa > 2 * 60 * 1000)) {
+      giornoCaricato = new Date().toDateString();
+      caricaFrame();
+    }
+  });
+  // Anche quando iPhone/Android "risvegliano" la pagina dalla memoria
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && !$('app').hidden) caricaFrame();
+  });
 
   if (!q) {
     // Link senza nome
