@@ -100,8 +100,8 @@
   if (q) salva(q); else q = leggi();
 
   var ua = navigator.userAgent || '';
-  var iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /Android/.test(ua);
+  var iOS = !android && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && /Safari/.test(ua) && !/Chrome/.test(ua)));
   var installata = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
   // Android usa il manifest (pulsante Installa). Su iPhone no: così l'icona riapre il link con il nome.
