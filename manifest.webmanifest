@@ -1,0 +1,17 @@
+{
+  "name": "PRIMEDIL Presenze",
+  "short_name": "PRIMEDIL",
+  "description": "Timbrature e presenze Primedil",
+  "lang": "it",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f3b57",
+  "theme_color": "#1f3b57",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
