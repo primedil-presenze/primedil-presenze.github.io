@@ -99,6 +99,14 @@
   else if (p.get('r')) q = 'r=' + encodeURIComponent(p.get('r'));
   if (q) salva(q); else q = leggi();
 
+  // QR del cantiere: ?c=CODICE (inquadrato con la fotocamera). Vale 20 minuti, poi sparisce.
+  var qr = (p.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+  var qrPreso = qr ? Date.now() : 0;
+  if (qr && history.replaceState) {
+    try { history.replaceState(null, '', location.pathname + (p.get('n') || p.get('r') ? '?' + q : '')); } catch (e) {}
+  }
+  function qrValido() { return qr && Date.now() - qrPreso < 20 * 60 * 1000; }
+
   var ua = navigator.userAgent || '';
   var android = /Android/.test(ua);
   var iOS = !android && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && /Safari/.test(ua) && !/Chrome/.test(ua)));
@@ -119,7 +127,7 @@
 
   // Carica sempre la versione più nuova dell'app (il parametro t evita copie vecchie)
   function caricaFrame() {
-    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + 't=' + Date.now();
+    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'c=' + qr + '&' : '') + 't=' + Date.now();
   }
 
   // Se l'app resta "dietro" e la riapri dopo più di 2 minuti (o il giorno dopo),
@@ -139,7 +147,10 @@
     if (e.persisted && !$('app').hidden) caricaFrame();
   });
 
-  if (!q) {
+  if (qr) {
+    // Ha inquadrato il QR del cantiere: si va dritti all'app (se non sa chi è, l'app fa scegliere il nome)
+    apriApp();
+  } else if (!q) {
     // Link senza nome
     $('install').hidden = false;
     $('ciao').textContent = 'Link non completo: chiedi a Massimo il tuo link personale.';
