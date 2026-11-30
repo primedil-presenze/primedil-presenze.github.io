@@ -43,12 +43,26 @@
   @keyframes su-giu { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .freccia { animation: none; } }
   .fatto { background: var(--bianco); color: var(--verde); border-radius: 18px; padding: 18px; font-size: 20px; font-weight: 800; max-width: 420px; width: 100%; }
+  /* Fotocamera per il QR del cantiere */
+  #scan { position: fixed; inset: 0; z-index: 10; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #scan .mirino { position: relative; width: 70vmin; height: 70vmin; border: 4px solid #fff; border-radius: 24px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+  #scan .testo { position: absolute; top: calc(24px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; text-align: center; font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px #000; }
+  #scan .chiudi { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); border: 0; border-radius: 16px; padding: 16px 40px; font-size: 20px; font-weight: 800; background: #fff; color: var(--blu); }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 
-<div id="app" hidden><iframe id="frame" title="PRIMEDIL Presenze" allow="clipboard-write"></iframe></div>
+<div id="app" hidden><iframe id="frame" title="PRIMEDIL Presenze" allow="clipboard-write; camera"></iframe></div>
+
+<div id="scan" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div class="mirino"></div>
+  <div class="testo" id="scanTesto">Inquadra il QR del cantiere</div>
+  <button class="chiudi" type="button" id="scanChiudi">Annulla</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
 
 <div id="install" hidden>
   <img class="logo" src="icona-512.png" alt="Logo PRIMEDIL Presenze">
@@ -105,6 +119,7 @@
   if (qr && history.replaceState) {
     try { history.replaceState(null, '', location.pathname + (p.get('n') || p.get('r') ? '?' + q : '')); } catch (e) {}
   }
+  var qrAuto = !!qr; // QR appena letto: l'app timbra da sola
   function qrValido() { return qr && Date.now() - qrPreso < 20 * 60 * 1000; }
 
   var ua = navigator.userAgent || '';
@@ -127,7 +142,8 @@
 
   // Carica sempre la versione più nuova dell'app (il parametro t evita copie vecchie)
   function caricaFrame() {
-    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'qr=' + qr + '&' : '') + 't=' + Date.now();
+    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'qr=' + qr + '&' + (qrAuto ? 'auto=1&' : '') : '') + 'wr=1&t=' + Date.now();
+    qrAuto = false; // timbra da sola una volta sola
   }
 
   // Se l'app resta "dietro" e la riapri dopo più di 2 minuti (o il giorno dopo),
@@ -145,6 +161,74 @@
   // Anche quando iPhone/Android "risvegliano" la pagina dalla memoria
   window.addEventListener('pageshow', function (e) {
     if (e.persisted && !$('app').hidden) caricaFrame();
+  });
+
+
+  /* ---------- SCANSIONA PER TIMBRARE ----------
+   * L'app (dentro il riquadro) chiede di aprire la fotocamera; qui si legge il QR
+   * e si ricarica l'app con il codice del cantiere: timbra da sola. */
+  var flusso = null, ciclo = null, rilevatore = null;
+  var tela = document.createElement('canvas'), ctx = tela.getContext('2d', { willReadFrequently: true });
+
+  function codiceDa(testo) {
+    var t = String(testo || '').trim(), m = t.match(/[?&]c=([A-Za-z0-9]{6,20})/);
+    if (m) return m[1].toUpperCase();
+    return /^[A-Za-z0-9]{6,20}$/.test(t) ? t.toUpperCase() : '';
+  }
+  function chiudiScan() {
+    if (ciclo) { clearTimeout(ciclo); ciclo = null; }
+    if (flusso) { flusso.getTracks().forEach(function (t) { t.stop(); }); flusso = null; }
+    $('video').srcObject = null;
+    $('scan').hidden = true;
+  }
+  function trovato(codice) {
+    chiudiScan();
+    if (navigator.vibrate) navigator.vibrate(150);
+    qr = codice; qrPreso = Date.now(); qrAuto = true;
+    caricaFrame();
+  }
+  function leggi1() {
+    var v = $('video');
+    if (!flusso) return;
+    if (v.readyState >= 2 && v.videoWidth) {
+      if (rilevatore) {
+        rilevatore.detect(v).then(function (r) {
+          var c = r && r.length ? codiceDa(r[0].rawValue) : '';
+          if (c) trovato(c); else ciclo = setTimeout(leggi1, 200);
+        }).catch(function () { rilevatore = null; ciclo = setTimeout(leggi1, 200); });
+        return;
+      }
+      if (window.jsQR) {
+        var w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+        tela.width = w; tela.height = h;
+        ctx.drawImage(v, 0, 0, w, h);
+        var r2 = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+        var c2 = r2 ? codiceDa(r2.data) : '';
+        if (c2) return trovato(c2);
+      }
+    }
+    ciclo = setTimeout(leggi1, 200);
+  }
+  function apriScan() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('Questo telefono non apre la fotocamera dall’app: inquadra il QR con la fotocamera del telefono.');
+      return;
+    }
+    $('scanTesto').textContent = 'Inquadra il QR del cantiere';
+    $('scan').hidden = false;
+    try { if ('BarcodeDetector' in window) rilevatore = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { rilevatore = null; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+      flusso = s;
+      var v = $('video'); v.srcObject = s;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      leggi1();
+    }).catch(function () {
+      $('scanTesto').textContent = 'Fotocamera non permessa. Consenti la fotocamera per PRIMEDIL e riprova.';
+    });
+  }
+  $('scanChiudi').onclick = chiudiScan;
+  window.addEventListener('message', function (e) {
+    if (e && e.data && e.data.primedil === 'scan') apriScan();
   });
 
   if (qr) {
