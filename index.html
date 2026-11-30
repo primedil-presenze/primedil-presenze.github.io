@@ -127,7 +127,7 @@
 
   // Carica sempre la versione più nuova dell'app (il parametro t evita copie vecchie)
   function caricaFrame() {
-    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'c=' + qr + '&' : '') + 't=' + Date.now();
+    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'qr=' + qr + '&' : '') + 't=' + Date.now();
   }
 
   // Se l'app resta "dietro" e la riapri dopo più di 2 minuti (o il giorno dopo),
