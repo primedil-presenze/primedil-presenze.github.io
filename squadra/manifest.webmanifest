@@ -1,7 +1,7 @@
 {
-  "name": "PRIMEDIL Presenze",
-  "short_name": "PRIMEDIL",
-  "description": "Timbrature e presenze Primedil",
+  "name": "CCT IVAN Presenze",
+  "short_name": "CCT IVAN",
+  "description": "Timbrature e presenze CCT Ivan",
   "lang": "it",
   "start_url": "./?app=1",
   "scope": "./",
