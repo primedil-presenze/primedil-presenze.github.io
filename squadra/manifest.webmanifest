@@ -1,7 +1,7 @@
 {
-  "name": "CCT IVAN Presenze",
-  "short_name": "CCT IVAN",
-  "description": "Timbrature e presenze CCT Ivan",
+  "name": "CCT VIA TORINO Presenze",
+  "short_name": "CCT Torino",
+  "description": "Timbrature e presenze CCT Via Torino",
   "lang": "it",
   "start_url": "./?app=1",
   "scope": "./",
