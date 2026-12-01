@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PRIMEDIL Presenze Squadra</title>
+<meta name="theme-color" content="#1f3b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PRIMEDIL">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root { --blu: #1f3b57; --blu2: #2c5378; --verde: #1f9d55; --bianco: #fff; --chiaro: #eef2f5; --testo: #17222d; --grigio: #5d6b78; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--blu); color: var(--bianco);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  /* Modalità app: la pagina presenze a tutto schermo */
+  #app { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; background: var(--chiaro);
+    padding-top: env(safe-area-inset-top, 0px); }
+  #app iframe { border: 0; width: 100%; height: 100%; display: block; background: var(--chiaro); }
+  /* Pagina di installazione */
+  #install { min-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    padding: calc(28px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    text-align: center; }
+  .logo { width: 128px; height: 128px; border-radius: 28px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  h1 { margin: 0; font-size: 26px; }
+  .ciao { font-size: 18px; opacity: .9; margin: 0; }
+  .grande { width: 100%; max-width: 420px; border: 0; border-radius: 18px; padding: 22px 14px;
+    font-size: 24px; font-weight: 800; background: var(--verde); color: var(--bianco);
+    box-shadow: 0 5px 0 rgba(0,0,0,.25); text-decoration: none; display: block; }
+  .grande:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .passi { width: 100%; max-width: 420px; background: var(--bianco); color: var(--testo); border-radius: 18px;
+    padding: 16px; text-align: left; font-size: 18px; line-height: 1.4; }
+  .passi ol { margin: 0; padding-left: 26px; }
+  .passi li { margin: 8px 0; }
+  .passi b { color: var(--blu); }
+  .ico { display: inline-block; border: 2px solid var(--blu); border-radius: 6px; padding: 0 6px; font-weight: 800; }
+  .nota { font-size: 14px; opacity: .85; max-width: 420px; line-height: 1.4; }
+  .link { color: var(--bianco); opacity: .9; font-size: 16px; }
+  .freccia { font-size: 64px; line-height: 1; animation: su-giu 1.1s ease-in-out infinite; }
+  @keyframes su-giu { 0%,100% { transform: translateY(0); } 50% { transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .freccia { animation: none; } }
+  .fatto { background: var(--bianco); color: var(--verde); border-radius: 18px; padding: 18px; font-size: 20px; font-weight: 800; max-width: 420px; width: 100%; }
+  /* Fotocamera per il QR del cantiere */
+  #scan { position: fixed; inset: 0; z-index: 10; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #scan .mirino { position: relative; width: 70vmin; height: 70vmin; border: 4px solid #fff; border-radius: 24px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+  #scan .testo { position: absolute; top: calc(24px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; text-align: center; font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px #000; }
+  #scan .chiudi { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); border: 0; border-radius: 16px; padding: 16px 40px; font-size: 20px; font-weight: 800; background: #fff; color: var(--blu); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="app" hidden><iframe id="frame" title="PRIMEDIL Presenze" allow="clipboard-write; camera"></iframe></div>
+
+<div id="scan" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div class="mirino"></div>
+  <div class="testo" id="scanTesto">Inquadra il QR del cantiere</div>
+  <button class="chiudi" type="button" id="scanChiudi">Annulla</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
+
+<div id="install" hidden>
+  <img class="logo" src="icona-512.png" alt="Logo PRIMEDIL Presenze">
+  <h1>PRIMEDIL Presenze</h1>
+  <p class="ciao" id="ciao"></p>
+
+  <!-- ANDROID: un solo pulsante -->
+  <section id="android" hidden style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px">
+    <button class="grande" type="button" id="btnInstalla">INSTALLA L'APP</button>
+    <a class="grande" id="btnChrome" hidden style="background:#2c5378">APRI IN CHROME PER INSTALLARE</a>
+    <div class="passi" id="androidManuale" hidden>
+      <ol>
+        <li>Tocca i <b>tre puntini ⋮</b> in alto a destra</li>
+        <li>Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>)</li>
+        <li>Tocca <b>Installa</b></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- IPHONE: Apple non permette il pulsante, solo 3 tocchi -->
+  <section id="iphone" hidden style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px">
+    <div class="passi">
+      <ol>
+        <li>Tocca il tasto <span class="ico">⬆︎</span> <b>Condividi</b> in basso<br><small>(se non lo vedi, tocca prima <span class="ico">⋯</span>)</small></li>
+        <li>Scorri e tocca <b>Aggiungi alla schermata Home</b></li>
+        <li>Tocca <b>Aggiungi</b> in alto a destra</li>
+      </ol>
+    </div>
+    <div class="freccia" aria-hidden="true">⬇︎</div>
+    <p class="nota">Se hai aperto il link da WhatsApp e non trovi il tasto, tocca prima <b>Apri in Safari</b> (la bussola).</p>
+  </section>
+
+  <div class="fatto" id="fatto" hidden>✓ Fatto! Trovi l'icona PRIMEDIL sulla schermata del telefono.</div>
+
+  <a class="link" href="#" id="senza">Usa subito senza installare</a>
+</div>
+
+<script>
+  var APP = 'https://script.google.com/macros/s/AKfycbxm_dJRVNq7uf2fLgzeZyVz_p82rjRcHXl3olG9--OrMc9YHRdBJt9LrIKaMEbyt4ew/exec';
+  function $(id) { return document.getElementById(id); }
+  function leggi() { try { return localStorage.getItem('primedil_squadra_q') || ''; } catch (e) { return ''; } }
+  function salva(v) { try { localStorage.setItem('primedil_squadra_q', v); } catch (e) {} }
+
+  // Chi è: ?n=NOME (operaio) oppure ?r=CODICE (responsabile). Lo ricordo per quando si apre dall'icona.
+  var p = new URLSearchParams(location.search);
+  var q = '';
+  if (p.get('n')) q = 'n=' + encodeURIComponent(p.get('n'));
+  else if (p.get('r')) q = 'r=' + encodeURIComponent(p.get('r'));
+  if (q) salva(q); else q = leggi();
+
+  // QR del cantiere: ?c=CODICE (inquadrato con la fotocamera). Vale 20 minuti, poi sparisce.
+  var qr = (p.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+  var qrPreso = qr ? Date.now() : 0;
+  if (qr && history.replaceState) {
+    try { history.replaceState(null, '', location.pathname + (p.get('n') || p.get('r') ? '?' + q : '')); } catch (e) {}
+  }
+  var qrAuto = !!qr; // QR appena letto: l'app timbra da sola
+  function qrValido() { return qr && Date.now() - qrPreso < 20 * 60 * 1000; }
+
+  var ua = navigator.userAgent || '';
+  var android = /Android/.test(ua);
+  var iOS = !android && (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && /Safari/.test(ua) && !/Chrome/.test(ua)));
+  var installata = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  // Android usa il manifest (pulsante Installa). Su iPhone no: così l'icona riapre il link con il nome.
+  if (!iOS) {
+    var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
+  function apriApp() {
+    $('install').hidden = true;
+    $('app').hidden = false;
+    caricaFrame();
+  }
+
+  // Carica sempre la versione più nuova dell'app (il parametro t evita copie vecchie)
+  function caricaFrame() {
+    $('frame').src = (q ? APP + '?' + q + '&' : APP + '?') + (qrValido() ? 'qr=' + qr + '&' + (qrAuto ? 'auto=1&' : '') : '') + 'wr=1&t=' + Date.now();
+    qrAuto = false; // timbra da sola una volta sola
+  }
+
+  // Se l'app resta "dietro" e la riapri dopo più di 2 minuti (o il giorno dopo),
+  // si ricarica da sola: versione nuova e dati di oggi, senza doverla chiudere.
+  var nascostaDa = 0, giornoCaricato = new Date().toDateString();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { nascostaDa = Date.now(); return; }
+    if ($('app').hidden) return;
+    var cambiatoGiorno = new Date().toDateString() !== giornoCaricato;
+    if (cambiatoGiorno || (nascostaDa && Date.now() - nascostaDa > 2 * 60 * 1000)) {
+      giornoCaricato = new Date().toDateString();
+      caricaFrame();
+    }
+  });
+  // Anche quando iPhone/Android "risvegliano" la pagina dalla memoria
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && !$('app').hidden) caricaFrame();
+  });
+
+
+  /* ---------- SCANSIONA PER TIMBRARE ----------
+   * L'app (dentro il riquadro) chiede di aprire la fotocamera; qui si legge il QR
+   * e si ricarica l'app con il codice del cantiere: timbra da sola. */
+  var flusso = null, ciclo = null, rilevatore = null;
+  var tela = document.createElement('canvas'), ctx = tela.getContext('2d', { willReadFrequently: true });
+
+  function codiceDa(testo) {
+    var t = String(testo || '').trim(), m = t.match(/[?&]c=([A-Za-z0-9]{6,20})/);
+    if (m) return m[1].toUpperCase();
+    return /^[A-Za-z0-9]{6,20}$/.test(t) ? t.toUpperCase() : '';
+  }
+  function chiudiScan() {
+    if (ciclo) { clearTimeout(ciclo); ciclo = null; }
+    if (flusso) { flusso.getTracks().forEach(function (t) { t.stop(); }); flusso = null; }
+    $('video').srcObject = null;
+    $('scan').hidden = true;
+  }
+  function trovato(codice) {
+    chiudiScan();
+    if (navigator.vibrate) navigator.vibrate(150);
+    qr = codice; qrPreso = Date.now(); qrAuto = true;
+    caricaFrame();
+  }
+  function leggi1() {
+    var v = $('video');
+    if (!flusso) return;
+    if (v.readyState >= 2 && v.videoWidth) {
+      if (rilevatore) {
+        rilevatore.detect(v).then(function (r) {
+          var c = r && r.length ? codiceDa(r[0].rawValue) : '';
+          if (c) trovato(c); else ciclo = setTimeout(leggi1, 200);
+        }).catch(function () { rilevatore = null; ciclo = setTimeout(leggi1, 200); });
+        return;
+      }
+      if (window.jsQR) {
+        var w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+        tela.width = w; tela.height = h;
+        ctx.drawImage(v, 0, 0, w, h);
+        var r2 = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+        var c2 = r2 ? codiceDa(r2.data) : '';
+        if (c2) return trovato(c2);
+      }
+    }
+    ciclo = setTimeout(leggi1, 200);
+  }
+  function apriScan() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('Questo telefono non apre la fotocamera dall’app: inquadra il QR con la fotocamera del telefono.');
+      return;
+    }
+    $('scanTesto').textContent = 'Inquadra il QR del cantiere';
+    $('scan').hidden = false;
+    try { if ('BarcodeDetector' in window) rilevatore = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { rilevatore = null; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+      flusso = s;
+      var v = $('video'); v.srcObject = s;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      leggi1();
+    }).catch(function () {
+      $('scanTesto').textContent = 'Fotocamera non permessa. Consenti la fotocamera per PRIMEDIL e riprova.';
+    });
+  }
+  $('scanChiudi').onclick = chiudiScan;
+  window.addEventListener('message', function (e) {
+    if (e && e.data && e.data.primedil === 'scan') apriScan();
+  });
+
+  if (qr) {
+    // Ha inquadrato il QR del cantiere: si va dritti all'app (se non sa chi è, l'app fa scegliere il nome)
+    apriApp();
+  } else if (!q) {
+    // Link senza nome
+    $('install').hidden = false;
+    $('ciao').textContent = 'Link non completo: chiedi a Ivan il tuo link personale.';
+    $('senza').hidden = true;
+  } else if (installata || p.get('app') === '1' || (!iOS && !android)) {
+    // Aperta dall'icona sul telefono, oppure dal PC: si va dritti all'app
+    apriApp();
+  } else {
+    $('install').hidden = false;
+    var nome = p.get('n');
+    $('ciao').textContent = nome ? 'Ciao ' + nome + ', metti l’app sul telefono:' : 'Metti l’app sul telefono:';
+    $('senza').onclick = function (e) { e.preventDefault(); apriApp(); };
+
+    if (iOS) {
+      $('iphone').hidden = false;
+    } else {
+      $('android').hidden = false;
+      var invito = null;
+      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invito = e; });
+      window.addEventListener('appinstalled', function () {
+        $('android').hidden = true; $('fatto').hidden = false;
+      });
+      $('btnInstalla').onclick = function () {
+        if (invito) {
+          invito.prompt();
+          invito.userChoice.then(function (r) {
+            if (r && r.outcome === 'accepted') { $('android').hidden = true; $('fatto').hidden = false; }
+          });
+          invito = null;
+        } else {
+          // Il browser non ha proposto l'installazione (es. aperto dentro WhatsApp): mostro le alternative
+          $('btnInstalla').hidden = true;
+          $('androidManuale').hidden = false;
+          var dentroChrome = /Chrome\/\d+/.test(ua) && !/wv\)|; wv|FBAN|FBAV|Instagram|WhatsApp/.test(ua);
+          if (!dentroChrome) {
+            var b = $('btnChrome');
+            b.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+            b.hidden = false;
+          }
+        }
+      };
+    }
+  }
+</script>
+</body>
+</html>
