@@ -153,6 +153,11 @@
     if (document.hidden) { nascostaDa = Date.now(); return; }
     if ($('app').hidden) return;
     var cambiatoGiorno = new Date().toDateString() !== giornoCaricato;
+    if (cambiatoGiorno) {
+      // Giorno nuovo: ricarica TUTTA la pagina, così il telefono non tiene mai una versione vecchia dell'app
+      location.replace(location.pathname + '?' + (q ? q + '&' : '') + 'app=1&v=' + Date.now());
+      return;
+    }
     if (cambiatoGiorno || (nascostaDa && Date.now() - nascostaDa > 2 * 60 * 1000)) {
       giornoCaricato = new Date().toDateString();
       caricaFrame();
