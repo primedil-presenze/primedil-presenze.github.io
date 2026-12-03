@@ -231,7 +231,12 @@
     if (e && e.data && e.data.primedil === 'scan') apriScan();
   });
 
-  if (qr) {
+  if (p.get('scan') === '1' && q) {
+    // Arriva dal link vecchio con "SCANSIONA": apre l'app e subito la fotocamera
+    try { history.replaceState(null, '', location.pathname + '?' + q); } catch (e) {}
+    apriApp();
+    apriScan();
+  } else if (qr) {
     // Ha inquadrato il QR del cantiere: si va dritti all'app (se non sa chi è, l'app fa scegliere il nome)
     apriApp();
   } else if (!q) {
