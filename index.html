@@ -112,12 +112,16 @@
   if (p.get('n')) q = 'n=' + encodeURIComponent(p.get('n'));
   else if (p.get('r')) q = 'r=' + encodeURIComponent(p.get('r'));
   if (q) salva(q); else q = leggi();
+  // Il nome sta SEMPRE nell'indirizzo: così ogni "Aggiungi a Home" salva l'icona con il nome dentro
+  if (q && !p.get('n') && !p.get('r') && history.replaceState) {
+    try { history.replaceState(null, '', location.pathname + '?' + q + (p.get('app') ? '&app=1' : '') + (p.get('c') ? '&c=' + encodeURIComponent(p.get('c')) : '')); } catch (e) {}
+  }
 
   // QR del cantiere: ?c=CODICE (inquadrato con la fotocamera). Vale 20 minuti, poi sparisce.
   var qr = (p.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
   var qrPreso = qr ? Date.now() : 0;
   if (qr && history.replaceState) {
-    try { history.replaceState(null, '', location.pathname + (p.get('n') || p.get('r') ? '?' + q : '')); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); } catch (e) {}
   }
   var qrAuto = !!qr; // QR appena letto: l'app timbra da sola
   function qrValido() { return qr && Date.now() - qrPreso < 20 * 60 * 1000; }
@@ -241,9 +245,14 @@
     try { history.replaceState(null, '', location.pathname + '?' + q); } catch (e) {}
     apriApp();
     apriScan();
-  } else if (qr) {
-    // Ha inquadrato il QR del cantiere: si va dritti all'app (se non sa chi è, l'app fa scegliere il nome)
+  } else if (qr && q) {
+    // Ha inquadrato il QR del cantiere e il telefono sa chi è: si va dritti all'app, che timbra da sola
     apriApp();
+  } else if (qr) {
+    // QR inquadrato con la fotocamera normale da un browser che non sa chi è: niente elenco nomi, si spiega cosa fare
+    $('install').hidden = false;
+    $('ciao').textContent = 'Hai inquadrato il QR del cantiere. Per timbrare apri l’icona PRIMEDIL sul tuo telefono e premi SCANSIONA PER TIMBRARE. Se non hai l’icona, chiedi a Massimo il tuo link personale.';
+    $('senza').hidden = true;
   } else if (!q) {
     // Link senza nome
     $('install').hidden = false;
